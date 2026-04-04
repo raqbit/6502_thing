@@ -1,10 +1,14 @@
 from assembler import assemble
-from instructions import IncY, Jmp, LoadA, LoadY, StoreA, StoreY, NoOp
+from instructions import IncY, Jump, LoadA, LoadY, StoreA, NoOp, JumpToSub, ReturnFromSub, YtoA, PushY, PopY, StoreY
 from label import Label
 from modes import Addr
 from rom import Rom
 
 LBL_LOOP = Label("LOOP")
+
+LBL_FN_OUT = Label("FN_OUT")
+
+LBL_FOO = Label("FOO")
 
 
 def main():
@@ -24,13 +28,28 @@ def main():
     init_vec = Addr(0xFFFC)
 
     code = [
+        # Set PortB to all outputs
         LoadA(val=0xFF),
         StoreA(to=via_ddrb),
+
+        # Init loop var
+        LoadY(val=0x00),
+
+        # Loop
         LBL_LOOP,
+        YtoA,
+        JumpToSub(LBL_FN_OUT),
+        IncY,
+        Jump(to=LBL_LOOP),
+
+        LBL_FN_OUT,
+        PushY,
         LoadY(val=0x00),
         StoreY(to=via_portb),
-        IncY,
-        Jmp(to=LBL_LOOP),
+        NoOp,
+        StoreA(to=via_portb),
+        PopY,
+        ReturnFromSub,
     ]
 
     code_ass = assemble(code, start=rom_start)

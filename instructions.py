@@ -11,23 +11,20 @@ class Instruction[ModeT: (Val, Addr, Val | Addr) = Addr | Val](abc.ABC):
     mode: ModeT
 
     @overload
-    def __init__(self, *, val: int):
-        ...
+    def __init__(self, *, val: int): ...
 
     @overload
-    def __init__(self, *, from_: Addr):
-        ...
+    def __init__(self, *, from_: Addr): ...
 
     @overload
-    def __init__(self, *, to: Addr):
-        ...
+    def __init__(self, *, to: Addr): ...
 
     def __init__(
         self,
-            *,
-            val: int | None = None,
-            from_: Addr | None = None,
-            to: Addr | None = None,
+        *,
+        val: int | None = None,
+        from_: Addr | None = None,
+        to: Addr | None = None,
     ):
         if val is not None:
             self.mode = Val(val)
@@ -47,6 +44,7 @@ class Instruction[ModeT: (Val, Addr, Val | Addr) = Addr | Val](abc.ABC):
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self.mode})"
 
+
 class ImpliedInst(int):
     def __new__(cls, name: str, op: int):
         return super().__new__(cls, op)
@@ -57,15 +55,47 @@ class ImpliedInst(int):
     def __repr__(self) -> str:
         return self.name
 
-IncY = ImpliedInst("IncY", 0xc8)
+
+IncY = ImpliedInst("IncY", 0xC8)
 """
 Increment Y register.
 """
 
-NoOp = ImpliedInst("Nop", 0xea)
+YtoA = ImpliedInst("YtoA", 0x98)
+"""
+Transfer value in Y register to accumulator.
+"""
+
+NoOp = ImpliedInst("NoOp", 0xEA)
 """
 Increment Y register.
 """
+
+ReturnFromSub = ImpliedInst("ReturnFromSub", 0x60)
+"""
+Return from subroutine.
+"""
+
+PushA = ImpliedInst("PushA", 0x48)
+"""
+Push accumulator onto stack.
+"""
+
+PopA = ImpliedInst("PopA", 0x68)
+"""
+Pop accumulator from stack.
+"""
+
+PushY = ImpliedInst("PushY", 0x5A)
+"""
+Push Y register onto stack.
+"""
+
+PopY = ImpliedInst("PopY", 0x7A)
+"""
+Pop Y register from stack.
+"""
+
 
 class LoadA(Instruction[Val | Addr]):
     """
@@ -119,7 +149,7 @@ class StoreY(Instruction[Addr]):
                 return 0x8C
 
 
-class Jmp(Instruction[Addr]):
+class Jump(Instruction[Addr]):
     """
     Jump to new location.
     """
@@ -131,4 +161,32 @@ class Jmp(Instruction[Addr]):
                 return 0x4C
 
 
-__all__ = ["IncY", "Instruction", "ImpliedInst", "LoadA", "LoadY", "NoOp", "StoreA", "StoreY", "Jmp"]
+class JumpToSub(Instruction[Addr]):
+    """
+    Jump to subroutine.
+    """
+
+    def __init__(self, sr: Addr):
+        super().__init__(to=sr)
+
+    @property
+    def opcode(self) -> int:
+        match self.mode:
+            case Addr():
+                return 0x20
+
+
+__all__ = [
+    "IncY",
+    "Instruction",
+    "ImpliedInst",
+    "LoadA",
+    "LoadY",
+    "YtoA",
+    "NoOp",
+    "ReturnFromSub",
+    "StoreA",
+    "StoreY",
+    "Jump",
+    "JumpToSub",
+]
