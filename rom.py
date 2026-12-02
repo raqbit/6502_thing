@@ -32,5 +32,8 @@ class Rom(Buffer):
             self._data[addr - self._start] = value & 0xFF
             self._data[addr - self._start + 1] = value >> 8
 
+    def __len__(self):
+        return self._size
+
     def __buffer__(self, flags: int) -> memoryview:
         return self._data.__buffer__(flags)

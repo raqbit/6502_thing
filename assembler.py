@@ -1,5 +1,5 @@
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from instructions import ImpliedInst, Instruction
 from label import Label
@@ -18,7 +18,7 @@ def _assemble_mode(mode: Addr | Val) -> Iterable[int]:
 type AnyInst = Instruction | ImpliedInst
 
 
-def assemble(elem: list[AnyInst | Label], start: int = 0x0000) -> bytearray:
+def assemble(elem: Sequence[AnyInst | Label], start: int = 0x0000) -> bytearray:
     result = bytearray()
 
     label_addresses: dict[Label, int] = {}
@@ -31,7 +31,7 @@ def assemble(elem: list[AnyInst | Label], start: int = 0x0000) -> bytearray:
         match elm:
             case Label() as lbl:
                 label_addresses[lbl] = address
-            case int() as inst:
+            case int(inst):
                 result.append(inst)
             case Instruction(opcode=opcode, mode=Label() as lbl):
                 result.append(opcode)
