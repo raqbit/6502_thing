@@ -1,0 +1,7 @@
+FROM registry.fedoraproject.org/fedora:45
+
+RUN dnf install -y curl minipro ncat tio git
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /bin/
+
+USER root
