@@ -1,37 +1,13 @@
 import abc
 from dataclasses import dataclass
-from typing import overload
+from typing import assert_never, cast, overload
 
-from modes import Addr, Val
+from modes import Addr, Rel, Val
 
 
-@dataclass(init=False, repr=False)
-class Instruction[ModeT: (Val, Addr, Val | Addr) = Addr | Val](abc.ABC):
-    __slots__ = ("mode",)
+@dataclass(frozen=True, slots=True, repr=False)
+class Instruction[ModeT: (Val, Addr, Rel)](abc.ABC):
     mode: ModeT
-
-    @overload
-    def __init__(self, *, val: int): ...
-
-    @overload
-    def __init__(self, *, from_: Addr): ...
-
-    @overload
-    def __init__(self, *, to: Addr): ...
-
-    def __init__(
-        self,
-        *,
-        val: int | None = None,
-        from_: Addr | None = None,
-        to: Addr | None = None,
-    ):
-        if val is not None:
-            self.mode = Val(val)
-        elif from_ is not None:
-            self.mode = from_
-        elif to is not None:
-            self.mode = to
 
     @property
     @abc.abstractmethod
@@ -39,7 +15,6 @@ class Instruction[ModeT: (Val, Addr, Val | Addr) = Addr | Val](abc.ABC):
         """
         The opcode to use for the instruction.
         """
-        ...
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self.mode})"
@@ -97,11 +72,10 @@ Pop Y register from stack.
 """
 
 
-class LoadA(Instruction[Val | Addr]):
+class LoadA[ModeT: (Val, Addr)](Instruction[ModeT]):
     """
     Load value into the accumulator.
     """
-
     @property
     def opcode(self) -> int:
         match self.mode:
@@ -109,9 +83,11 @@ class LoadA(Instruction[Val | Addr]):
                 return 0xA9
             case Addr():
                 return 0xAD
+            case _:
+                assert_never(self.mode)
 
 
-class LoadY(Instruction[Val | Addr]):
+class LoadY[ModeT: (Val, Addr)](Instruction[ModeT]):
     """
     Load value into the Y register.
     """
@@ -123,12 +99,17 @@ class LoadY(Instruction[Val | Addr]):
                 return 0xA0
             case Addr():
                 return 0xAC
+            case _:
+                assert_never(self.mode)
 
 
 class StoreA(Instruction[Addr]):
     """
     Store contents of accumulator into memory.
     """
+
+    def __init__(self, *, to: Addr) -> None:
+        super().__init__(mode=to)
 
     @property
     def opcode(self) -> int:
@@ -142,11 +123,37 @@ class StoreY(Instruction[Addr]):
     Store contents of Y register into memory.
     """
 
+    def __init__(self, *, to: Addr) -> None:
+        super().__init__(mode=to)
+
     @property
     def opcode(self) -> int:
         match self.mode:
             case Addr():
                 return 0x8C
+
+
+class And(Instruction[Val]):
+    """
+    AND value with accumulator.
+    """
+
+    def __init__(self, with_: int) -> None:
+        super().__init__(mode=Val(with_))
+
+    @property
+    def opcode(self) -> int:
+        match self.mode:
+            case Val():
+                return 0x29
+
+
+class BranchNotZero(Instruction[Rel]):
+    @property
+    def opcode(self) -> int:
+        match self.mode:
+            case Rel():
+                return 0xD0
 
 
 class Jump(Instruction[Addr]):
@@ -167,7 +174,7 @@ class JumpToSub(Instruction[Addr]):
     """
 
     def __init__(self, sr: Addr):
-        super().__init__(to=sr)
+        super().__init__(mode=sr)
 
     @property
     def opcode(self) -> int:
@@ -177,16 +184,18 @@ class JumpToSub(Instruction[Addr]):
 
 
 __all__ = [
+    "And",
+    "BranchNotZero",
+    "ImpliedInst",
     "IncY",
     "Instruction",
-    "ImpliedInst",
+    "Jump",
+    "JumpToSub",
     "LoadA",
     "LoadY",
-    "YtoA",
     "NoOp",
     "ReturnFromSub",
     "StoreA",
     "StoreY",
-    "Jump",
-    "JumpToSub",
+    "YtoA",
 ]

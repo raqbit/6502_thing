@@ -1,22 +1,15 @@
+from typing import Final, reveal_type
+
 from assembler import assemble
 from instructions import (
-    IncY,
     Jump,
     LoadA,
-    LoadY,
     StoreA,
-    NoOp,
-    JumpToSub,
-    ReturnFromSub,
-    YtoA,
-    PushY,
-    PopY,
-    StoreY,
+    And, BranchNotZero,
 )
 from label import Label
-from modes import Addr
+from modes import Addr, Val
 from rom import Rom
-from typing import Final
 
 
 class Uart:
@@ -43,51 +36,51 @@ class Uart:
     Requires DLAB=1
     """
 
-    INT_EN: Final = Addr(_base + 0b001)
+    INT_EN: Final = _base + 0b001
     """
     Interrupt enable (read/write)
     
     Requires DLAB=0
     """
 
-    DIV_LATCH_HI: Final = Addr(_base + 0b001)
+    DIV_LATCH_HI: Final = _base + 0b001
     """
     Divisor latch MSB (read/write)
 
     Requires DLAB=1
     """
 
-    INT_IDEN: Final = Addr(_base + 0b010)
+    INT_IDEN: Final = _base + 0b010
     """
     Interrupt identifier (read)
     """
 
-    FIFO_CTRL: Final = Addr(_base + 0b010)
+    FIFO_CTRL: Final = _base + 0b010
     """
     FIFO control (write)
     """
 
-    LINE_CTRL: Final = Addr(_base + 0b011)
+    LINE_CTRL: Final = _base + 0b011
     """
     Line control (read/write)
     """
 
-    MODEM_CTRL: Final = Addr(_base + 0b100)
+    MODEM_CTRL: Final = _base + 0b100
     """
     Modem control (read/write)
     """
 
-    LINE_STAT: Final = Addr(_base + 0b101)
+    LINE_STAT: Final = _base + 0b101
     """
     Line status
     """
 
-    MODEM_STAT: Final = Addr(_base + 0b110)
+    MODEM_STAT: Final = _base + 0b110
     """
     Modem status
     """
 
-    SCRATCH: Final = Addr(_base + 0b111)
+    SCRATCH: Final = _base + 0b111
     """
     Scratch (read/write)
     """
@@ -95,6 +88,8 @@ class Uart:
 
 LINE_CTRL_8BIT = 0b00000011
 LINE_CTRL_DLAB = 1 << 7
+
+LINE_STAT_DR = 0b00000001
 
 LBL_LOOP = Label("LOOP")
 LBL_PUT = Label("PUT")
@@ -106,35 +101,25 @@ def main():
 
     init_vec = Addr(0xFFFC)
 
+    # Poll LSR, bit 0 indicates data ready, cleared by reading receive buffer
+
     code = [
-        LoadA(val=0),
+        LoadA(Val(0)),
         StoreA(to=Uart.MODEM_CTRL),  # Disable flow control
         StoreA(to=Uart.FIFO_CTRL),  # Disable FIFOs
-        LoadA(val=LINE_CTRL_DLAB),  # enable DLAB
+        LoadA(Val(LINE_CTRL_DLAB)),  # enable DLAB
         StoreA(to=Uart.LINE_CTRL),
-        LoadA(val=72),  # 11.059200 Mhz / (9600 baud * 16)
+        LoadA(Val(72)),  # 11.059200 Mhz / (9600 baud * 16)
         StoreA(to=Uart.DIV_LATCH_LO),
-        LoadA(val=0x00),
+        LoadA(Val(0x00)),
         StoreA(to=Uart.DIV_LATCH_HI),
-        LoadA(val=LINE_CTRL_8BIT),  # 8-bit words, no stop-bits, disable DLAB
+        LoadA(Val(LINE_CTRL_8BIT)),  # 8-bit words, no stop-bits, disable DLAB
         StoreA(to=Uart.LINE_CTRL),
         LBL_LOOP,
-        LoadA(val=ord("H")),
-        StoreA(to=Uart.TRANSMIT),
-        LoadA(val=ord("E")),
-        StoreA(to=Uart.TRANSMIT),
-        LoadA(val=ord("L")),
-        StoreA(to=Uart.TRANSMIT),
-        LoadA(val=ord("L")),
-        StoreA(to=Uart.TRANSMIT),
-        LoadA(val=ord("O")),
-        StoreA(to=Uart.TRANSMIT),
-        LoadA(val=ord("\r")),
-        StoreA(to=Uart.TRANSMIT),
-        LoadA(val=ord("\n")),
-        StoreA(to=Uart.TRANSMIT),
-        Jump(to=LBL_LOOP),
-        LBL_PUT,
+        LoadA(Uart.LINE_STAT),
+        And(Val(LINE_STAT_DR)),
+        # BranchNotZero(rel=),
+        Jump(LBL_LOOP),
     ]
 
     code_ass = assemble(code, start=rom_start)

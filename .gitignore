@@ -10,4 +10,4 @@ wheels/
 .venv
 
 # Output
-rom.bin
+*.bin
