@@ -66,8 +66,6 @@ uart_init:
     sta UART_LINE_CTRL ; Disable DLAB, configure 8-bit words, no stop-bits
 
 uart_poll:
-    ;lda #$41
-    ;sta UART_TRANSMIT
     lda UART_LINE_STAT
     and UART_LINE_STAT_DR
     beq uart_poll   ; Continue polling if zero (=no new data)
@@ -75,7 +73,7 @@ uart_poll:
 uart_echo:
     lda UART_RECV_BUF   ; Read data
     sta UART_TRANSMIT   ; Echo data back
-    jmp uart_init   ; Go back to polling for new data
+    jmp uart_poll   ; Go back to polling for new data
 
     .fill $fffc - *, $ff
 * = $fffc
