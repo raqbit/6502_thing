@@ -1,7 +1,7 @@
 .cpu "65c02"
 
 * = $0000
-    .fill $7000, $ff
+	.fill $7000, $ff
 * = $7000
 .logical $f000
 
@@ -47,34 +47,34 @@ UART_LINE_CTRL_DLAB = #(1 << 7)
 UART_LINE_STAT_DR = #%00000001
 
 reset:
-    sei
-    cld
+	sei
+	cld
 
 uart_init:
-    lda #$00
-    sta UART_MODEM_CTRL  ; Disable flow control
-    sta UART_FIFO_CTRL   ; Disable FIFOs
-    lda UART_LINE_CTRL_DLAB
-    sta UART_LINE_CTRL  ; Enable DLAB
-    lda #72
-    sta UART_DIV_LATCH_LSB  ; 11.059200 Mhz / (9600 baud * 16)
-    lda #$00
-    sta UART_DIV_LATCH_MSB  ; Clear MSB
-    lda UART_LINE_CTRL_8BIT
-    sta UART_LINE_CTRL ; Disable DLAB, configure 8-bit words, no stop-bits
+	lda #$00
+	sta UART_MODEM_CTRL	; Disable flow control
+	sta UART_FIFO_CTRL	; Disable FIFOs
+	lda UART_LINE_CTRL_DLAB
+	sta UART_LINE_CTRL	; Enable DLAB
+	lda #72
+	sta UART_DIV_LATCH_LSB	; 11.059200 Mhz / (9600 baud * 16)
+	lda #$00
+	sta UART_DIV_LATCH_MSB	; Clear MSB
+	lda UART_LINE_CTRL_8BIT
+	sta UART_LINE_CTRL ; Disable DLAB, configure 8-bit words, no stop-bits
 
 uart_poll:
-    lda UART_LINE_STAT
-    and UART_LINE_STAT_DR
-    beq uart_poll   ; Continue polling if zero (=no new data)
+	lda UART_LINE_STAT
+	and UART_LINE_STAT_DR
+	beq uart_poll	; Continue polling if zero (=no new data)
 
 uart_echo:
-    lda UART_RECV_BUF   ; Read data
-    sta UART_TRANSMIT   ; Echo data back
-    jmp uart_poll   ; Go back to polling for new data
+	lda UART_RECV_BUF	; Read data
+	sta UART_TRANSMIT	; Echo data back
+	jmp uart_poll	; Go back to polling for new data
 
-    .fill $fffc - *, $ff
+	.fill $fffc - *, $ff
 * = $fffc
-    .word reset
-    .word $ffff
+	.word reset
+	.word $ffff
 .endlogical
