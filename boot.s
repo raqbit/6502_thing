@@ -42,30 +42,35 @@ UART_MODEM_STAT = UART_BASE + %110
 ; Scratch (read/write)
 UART_SCRATCH = UART_BASE + %111
 
-UART_LINE_CTRL_8BIT = #%00000011
-UART_LINE_CTRL_DLAB = #(1 << 7)
-UART_LINE_STAT_DR = #%00000001
+UART_FIFO_CTRL_EN = %00000001
+UART_FIFO_CTRL_CLR_RECV = %00000010
+
+UART_LINE_CTRL_8BIT = %00000011
+UART_LINE_CTRL_DLAB = 1 << 7
+UART_LINE_STAT_DR = %00000001
 
 reset:
 	sei
 	cld
 
 uart_init:
+	lda #(UART_FIFO_CTRL_EN | UART_FIFO_CTRL_CLR_RECV)
+	sta UART_FIFO_CTRL	; Enable FIFOs, clear receive FIFO
 	lda #$00
 	sta UART_MODEM_CTRL	; Disable flow control
-	sta UART_FIFO_CTRL	; Disable FIFOs
-	lda UART_LINE_CTRL_DLAB
-	sta UART_LINE_CTRL	; Enable DLAB
-	lda #72
-	sta UART_DIV_LATCH_LSB	; 11.059200 Mhz / (9600 baud * 16)
-	lda #$00
-	sta UART_DIV_LATCH_MSB	; Clear MSB
-	lda UART_LINE_CTRL_8BIT
-	sta UART_LINE_CTRL ; Disable DLAB, configure 8-bit words, no stop-bits
+	sta UART_INT_EN		; Disable all interrupts
+
+	ldx #UART_LINE_CTRL_DLAB
+	stx UART_LINE_CTRL	; Enable DLAB
+	ldx #72
+	stx UART_DIV_LATCH_LSB	; 11.059200 Mhz / (9600 baud * 16)
+	sta UART_DIV_LATCH_MSB	; Clear MSB - depends on last lda being 0x00
+	lda #UART_LINE_CTRL_8BIT
+	sta UART_LINE_CTRL ; Disable DLAB, configure 8-bit words, 1 stop-bit
 
 uart_poll:
 	lda UART_LINE_STAT
-	and UART_LINE_STAT_DR
+	and #UART_LINE_STAT_DR
 	beq uart_poll	; Continue polling if zero (=no new data)
 
 uart_echo:
