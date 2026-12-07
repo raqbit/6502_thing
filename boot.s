@@ -5,12 +5,6 @@
 * = $7000
 .logical $f000
 
-
-reset:
-    sei
-    cld
-
-
 UART_BASE = $8000
 
 ; Receive buffer (read) - requires DLAB=0
@@ -51,6 +45,10 @@ UART_SCRATCH = UART_BASE + %111
 UART_LINE_CTRL_8BIT = #%00000011
 UART_LINE_CTRL_DLAB = #(1 << 7)
 UART_LINE_STAT_DR = #%00000001
+
+reset:
+    sei
+    cld
 
 uart_init:
     lda #$00
